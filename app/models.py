@@ -132,7 +132,8 @@ class Customer(Record, db.Model):
     __table_args__ = (
         UniqueConstraint("business_id", "user_id"),
         Index("ix_customers_business_email", "business_id", "email"),
-        Index("uq_customers_manual_email", "business_id", "email", unique=True, sqlite_where=db.text("user_id IS NULL")),
+        Index("uq_customers_manual_email", "business_id", "email", unique=True,
+              sqlite_where=db.text("user_id IS NULL"), postgresql_where=db.text("user_id IS NULL")),
     )
     business_id = ref("businesses")
     user_id = ref("users", nullable=True)

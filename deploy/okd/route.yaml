@@ -1,0 +1,25 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: morrow
+  annotations:
+    haproxy.router.openshift.io/set-forwarded-headers: replace
+    haproxy.router.openshift.io/disable_cookie: "true"
+spec:
+  host: morrow.apps.example.com
+  to:
+    kind: Service
+    name: morrow
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  httpHeaders:
+    actions:
+      request:
+        - name: X-Forwarded-Proto
+          action:
+            type: Set
+            set:
+              value: https

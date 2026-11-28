@@ -7,7 +7,8 @@ from datetime import timedelta, timezone
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy import delete, select
-from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -30,6 +31,7 @@ def rate_limit(operation, limit=12):
     window = int(now().replace(tzinfo=timezone.utc).timestamp() // 900)
     with write_transaction():
         db.session.execute(delete(RateBucket).where(RateBucket.window < window - 2))
+        insert = sqlite_insert if db.engine.dialect.name == "sqlite" else postgres_insert
         statement = insert(RateBucket).values(key=key, window=window, attempts=1)
         attempts = db.session.scalar(statement.on_conflict_do_update(
             index_elements=["key", "window"], set_={"attempts": RateBucket.attempts + 1}

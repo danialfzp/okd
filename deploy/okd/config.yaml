@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: morrow
+data:
+  APP_ENV: production
+  PUBLIC_ORIGIN: https://morrow.apps.example.com
+  MORROW_INSTANCE_PATH: /var/lib/morrow
+  TRUSTED_PROXY: "*"
+  DB_POOL_SIZE: "2"
+  DB_MAX_OVERFLOW: "1"
+  WEB_THREADS: "4"

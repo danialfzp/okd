@@ -2,7 +2,7 @@ from contextlib import contextmanager
 from datetime import datetime, time, timedelta, timezone
 
 from sqlalchemy import or_, select, text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import DBAPIError, TimeoutError as PoolTimeoutError
 
 from .extensions import db
 from .helpers import InputError, audit, customer_for_user, zone
@@ -33,14 +33,23 @@ class Forbidden(InputError):
 def write_transaction():
     db.session.rollback()
     try:
-        if db.engine.dialect.name != "sqlite":
-            raise RuntimeError("The booking write strategy requires SQLite.")
-        db.session.execute(text("BEGIN IMMEDIATE"))
+        if db.engine.dialect.name == "sqlite":
+            db.session.execute(text("BEGIN IMMEDIATE"))
+        else:
+            db.session.execute(text("SET LOCAL lock_timeout = '5s'"))
+            # The same application-wide lock guards booking and schedule writes
+            # across all workers. Subsequent reads see the previous holder's commit.
+            db.session.execute(text("SELECT pg_advisory_xact_lock(1297044050, 1)"))
         yield
         db.session.commit()
-    except OperationalError as exc:
+    except PoolTimeoutError as exc:
         db.session.rollback()
-        if getattr(exc.orig, "sqlite_errorcode", 0) & 255 in {5, 6}:
+        raise Conflict("The booking system is busy. Please try again.") from exc
+    except DBAPIError as exc:
+        db.session.rollback()
+        sqlite_code = getattr(exc.orig, "sqlite_errorcode", 0) & 255
+        sqlstate = getattr(exc.orig, "sqlstate", None)
+        if sqlite_code in {5, 6} or sqlstate in {"55P03", "40P01", "40001"}:
             raise Conflict("The booking system is busy. Please try again.") from exc
         raise
     except BaseException:

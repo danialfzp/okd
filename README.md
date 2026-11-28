@@ -2,7 +2,7 @@
 
 Morrow is a locally runnable multi-business appointment platform. It includes public business profiles, a booking wizard, customer accounts, owner and staff workspaces, and a separate platform administration area.
 
-The backend uses Flask blueprints, Jinja, Flask-Login, Flask-WTF, SQLAlchemy, Alembic, and SQLite. The frontend uses CSS and vanilla JavaScript with locally bundled FullCalendar, Chart.js, Lucide, Luxon, and Inter. See [the architecture and capability checklist](ARCHITECTURE.md) for entity relationships, user journeys, and the permission matrix.
+The backend uses Flask blueprints, Jinja, Flask-Login, Flask-WTF, SQLAlchemy, Alembic, SQLite, and PostgreSQL via Psycopg 3. The frontend uses CSS and vanilla JavaScript with locally bundled FullCalendar, Chart.js, Lucide, Luxon, and Inter. See [the architecture and capability checklist](ARCHITECTURE.md) for entity relationships, user journeys, and the permission matrix.
 
 ## Start locally
 
@@ -29,12 +29,17 @@ All demo accounts use the shared password `MorrowDemo2026!`. The demo command is
 
 ## Configuration and deployment
 
+See [OKD deployment and release instructions](DEPLOYMENT_OKD.md) for PostgreSQL setup, persistent uploads, the container build, and the two-replica deployment.
+
 | Variable | Behavior |
 | --- | --- |
 | `APP_ENV` | Use `production` to require a production secret and HTTPS origin, enable secure cookies and HSTS, and disable demo seeding and console recovery and invitation links. |
 | `SECRET_KEY` | Set a stable, random secret of at least 32 characters in production. A missing development secret is generated per process, so sessions end on restart. |
 | `PUBLIC_ORIGIN` | Canonical public HTTP(S) origin for booking, invitation, and reset links. Use the actual domain and HTTPS in production. |
-| `DATABASE_URL` | SQLAlchemy SQLite URL. A relative database path lives under Flask’s instance directory. |
+| `DATABASE_URL` | SQLite by default. Set a `postgresql+psycopg://` URL for a shared PostgreSQL database. A relative SQLite path lives under Flask’s instance directory. |
+| `MORROW_INSTANCE_PATH` | Optional absolute instance directory. Mount it on shared storage when running multiple replicas. |
+| `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | PostgreSQL connections per web process. Defaults are 2 pooled and 1 overflow. |
+| `TRUSTED_PROXY`, `WEB_THREADS` | Waitress trusted proxy address and worker threads. The proxy is disabled by default. Threads default to 4. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | Optional SMTP host, port and sender. |
 | `SMTP_STARTTLS`, `SMTP_USERNAME`, `SMTP_PASSWORD` | SMTP STARTTLS is enabled by default. Credentials are optional for trusted relays. |
 
@@ -43,10 +48,10 @@ Generate a deployment secret with `python -c "import secrets; print(secrets.toke
 ```sh
 python -m flask --app wsgi db upgrade
 python -m flask --app wsgi create-admin admin@example.org
-waitress-serve --listen=127.0.0.1:8000 --trusted-proxy=127.0.0.1 --trusted-proxy-headers=x-forwarded-proto wsgi:app
+TRUSTED_PROXY=127.0.0.1 python serve.py
 ```
 
-Check `/health` for process and database connectivity. Run the web process and the reminder job from the same directory with the same configured environment. Store the instance directory on a persistent, private local disk. Forward a trusted client IP to the application only after configuring the proxy to replace that header. By default, authentication throttles requests by the IP Flask sees.
+Waitress listens on port 8080. Check `/health` for database connectivity and `/live` for process liveness. Run the web process and the reminder job from the same directory with the same configured environment. Store the instance directory on a persistent, private local disk. Forward a trusted client IP to the application only after configuring the proxy to replace that header. By default, authentication throttles requests by the IP Flask sees.
 
 ### Email and reminders
 
@@ -62,7 +67,7 @@ Run `python -m flask --app wsgi backup-db path/to/new-snapshot.sqlite` to take a
 
 ## Verification
 
-Run `python -m pytest -q`. Tests create independent SQLite files in temporary directories. They cover registration, login, recovery, invitation acceptance, CSRF, endpoint permissions, onboarding, foreign keys, concurrent booking, overlap, buffers, calendar availability, daylight saving changes, atomic rescheduling, and reminder deduplication.
+Install `requirements-dev.txt` and run `python -m pytest -q`. Tests use independent temporary SQLite files by default. Set `TEST_DATABASE_URL` to a dedicated PostgreSQL database ending in `_test` to run the same suite with isolated schemas. They cover registration, login, recovery, invitation acceptance, CSRF, endpoint permissions, onboarding, foreign keys, concurrent booking, overlap, buffers, calendar availability, daylight saving changes, atomic rescheduling, and reminder deduplication.
 
 For a browser smoke test, sign in as a customer and verify selection of service, team, date, and time. In the owner workspace, open Calendar and switch between day, week, month, and agenda views. Calendar event details also link to a form-based reschedule flow. Inspect the app at 320, 375, 768, 1024, 1440 and wider viewport widths.
 
@@ -70,7 +75,7 @@ The repeatable browser suite uses a running seeded development server and Firefo
 
 ## Operational limits
 
-- SQLite WAL allows concurrent reads with one writer. Booking and schedule writes use short serialized transactions. Sustained write contention, multiple app hosts, or slow backup and maintenance windows are reasons to plan a PostgreSQL migration. The booking transaction and rate-limit upsert require a database-specific implementation when porting.
+- SQLite WAL allows concurrent reads with one writer. PostgreSQL coordinates booking and scheduling across replicas with a transaction-scoped advisory lock. The application serializes these writes across businesses, which can limit throughput at higher traffic.
 - Estimated revenue sums completed appointment snapshots. Team utilization uses regular scheduled hours as its denominator. Availability edits affect future slot searches while existing appointments retain their current times.
 - SMTP relay behavior and deliverability depend on the installation. A worker interruption after a relay accepts a message but before the acknowledgement is recorded can result in a retry.
 - Appointments store UTC and scheduling uses IANA time zones. The current interface is English. Payment processing, recurring bookings, external calendar sync, messaging gateways and multi-branch scheduling are extension points.

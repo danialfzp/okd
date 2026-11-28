@@ -1,8 +1,13 @@
+import os
 from datetime import datetime, time, timedelta
+from uuid import uuid4
 
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app import create_app
+from app.config import database_url
 from app.extensions import db
 from app.models import Business, BusinessHour, BusinessSettings, Category, Employee, EmployeeHour, Member, Service, User, now
 
@@ -10,19 +15,52 @@ PASSWORD = "Test-account-password!"
 
 
 @pytest.fixture
-def app(tmp_path, monkeypatch):
+def test_database(tmp_path):
+    configured = os.getenv("TEST_DATABASE_URL")
+    if not configured:
+        yield f"sqlite:///{(tmp_path / 'test.sqlite').as_posix()}"
+        return
+
+    url = database_url(configured)
+    if url.get_backend_name() != "postgresql" or not (url.database or "").endswith("_test"):
+        pytest.fail("TEST_DATABASE_URL must point to a dedicated PostgreSQL database ending in _test.")
+    schema = f"morrow_test_{uuid4().hex}"
+    engine = create_engine(url, connect_args={"connect_timeout": 5})
+    try:
+        with engine.begin() as conn:
+            conn.execute(CreateSchema(schema))
+        try:
+            options = f"{url.query.get('options', '')} -csearch_path={schema}".strip()
+            yield url.update_query_dict({"options": options})
+        finally:
+            with engine.begin() as conn:
+                conn.execute(DropSchema(schema, cascade=True))
+    finally:
+        engine.dispose()
+
+
+@pytest.fixture
+def empty_app(test_database, tmp_path, monkeypatch):
     monkeypatch.setenv("APP_ENV", "testing")
+    monkeypatch.setenv("MORROW_INSTANCE_PATH", str(tmp_path / "instance"))
     application = create_app({
         "TESTING": True,
         "SECRET_KEY": "testing-only-key",
-        "SQLALCHEMY_DATABASE_URI": f"sqlite:///{(tmp_path / 'test.sqlite').as_posix()}",
+        "SQLALCHEMY_DATABASE_URI": test_database,
         "WTF_CSRF_ENABLED": False,
         "SMTP_HOST": None,
         "SMTP_FROM": None,
     })
+    yield application
     with application.app_context():
+        db.engine.dispose()
+
+
+@pytest.fixture
+def app(empty_app):
+    with empty_app.app_context():
         db.create_all()
-    return application
+    return empty_app
 
 
 @pytest.fixture

@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from pathlib import Path
 
@@ -7,9 +8,10 @@ from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 from sqlalchemy import event, text
 from sqlalchemy.engine import Engine
-from werkzeug.exceptions import HTTPException
+from sqlalchemy.exc import SQLAlchemyError
+from werkzeug.exceptions import HTTPException, SecurityError
 
-from .config import settings
+from .config import database_url, postgres_engine_options, settings
 from .extensions import csrf, db, login, migrate
 
 
@@ -25,10 +27,17 @@ def configure_sqlite(connection, _):
 
 def create_app(overrides=None):
     load_dotenv()
-    app = Flask(__name__, instance_relative_config=True)
+    instance = os.getenv("MORROW_INSTANCE_PATH") or None
+    app = Flask(__name__, instance_relative_config=True, instance_path=instance)
     app.config.update(settings())
     if overrides:
         app.config.update(overrides)
+    url = database_url(app.config["SQLALCHEMY_DATABASE_URI"])
+    app.config["SQLALCHEMY_DATABASE_URI"] = url
+    if url.get_backend_name() == "postgresql":
+        app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+            **postgres_engine_options(), **app.config.get("SQLALCHEMY_ENGINE_OPTIONS", {}),
+        }
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     db.init_app(app)
@@ -37,6 +46,7 @@ def create_app(overrides=None):
     csrf.init_app(app)
 
     from . import account, admin, api, auth, cli, public, workspace
+    from .booking import Conflict
     from .helpers import local_time, money, status_label
     from .models import Member, User
 
@@ -83,12 +93,22 @@ def create_app(overrides=None):
         )
         if app.config["PRODUCTION"]:
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
-        if response.mimetype == "text/html" or current_user.is_authenticated or request.blueprint == "auth":
+        if (request.endpoint in {"health", "live"} or response.mimetype == "text/html"
+                or request.blueprint == "auth" or current_user.is_authenticated):
             response.headers.setdefault("Cache-Control", "private, no-store")
         return response
 
+    @app.errorhandler(Conflict)
+    def write_conflict(error):
+        if request.path.startswith("/api/"):
+            return jsonify(error=str(error)), 409
+        return render_template("error.html", code=409, description=str(error)), 409
+
     @app.errorhandler(HTTPException)
     def http_error(error):
+        if isinstance(error, SecurityError):
+            # A rejected Host has no URL adapter for the shared HTML template.
+            return "Invalid request.", 400
         if error.code >= 500:
             db.session.rollback()
         details = {
@@ -111,7 +131,15 @@ def create_app(overrides=None):
 
     @app.get("/health")
     def health():
-        db.session.execute(text("SELECT 1"))
+        try:
+            db.session.execute(text("SELECT 1"))
+        except SQLAlchemyError:
+            db.session.rollback()
+            return {"status": "unavailable"}, 503
+        return {"status": "ok"}
+
+    @app.get("/live")
+    def live():
         return {"status": "ok"}
 
     return app

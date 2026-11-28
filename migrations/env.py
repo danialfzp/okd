@@ -16,12 +16,7 @@ logger = logging.getLogger('alembic.env')
 
 
 def get_engine():
-    try:
-        # this works with Flask-SQLAlchemy<3 and Alchemical
-        return current_app.extensions['migrate'].db.get_engine()
-    except (TypeError, AttributeError):
-        # this works with Flask-SQLAlchemy>=3
-        return current_app.extensions['migrate'].db.engine
+    return current_app.extensions["migrate"].db.engine
 
 
 def get_engine_url():
@@ -114,8 +109,11 @@ def run_migrations_online():
                 connection.exec_driver_sql("PRAGMA foreign_keys = ON")
                 connection.commit()
         else:
-            context.configure(connection=connection, target_metadata=get_metadata(), **conf_args)
-            with context.begin_transaction():
+            with connection.begin():
+                connection.exec_driver_sql("SET LOCAL lock_timeout = '30s'")
+                # Serialize migration jobs without taking the web write lock.
+                connection.exec_driver_sql("SELECT pg_advisory_xact_lock(1297044050, 2)")
+                context.configure(connection=connection, target_metadata=get_metadata(), **conf_args)
                 context.run_migrations()
 
 

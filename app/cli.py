@@ -57,6 +57,8 @@ def register(app):
     @app.cli.command("backup-db")
     @click.argument("destination", type=click.Path(path_type=Path))
     def backup(destination):
+        if db.engine.dialect.name != "sqlite":
+            raise click.ClickException("Use pg_dump to back up PostgreSQL. See DEPLOYMENT_OKD.md.")
         source = Path(db.engine.url.database).resolve()
         destination = destination.resolve()
         if not source.is_file() or destination.exists():
