@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "components.html" import input, empty %}
+{% block title %}Search · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Search workspace</h1><p>{{ 'Find appointments, customers and services.' if member.role == 'owner' else 'Find your assigned appointments.' }}</p></div></div>
+<form method="get" class="actions card card-pad measure" data-auto-search>{{ input('Search','q',search,required=true) }}<button class="button primary">Search</button></form>
+{% if search %}
+<div class="cards section-card">
+<section class="card card-pad"><h2>Appointments</h2>{% for item in appointments %}<div class="list-row"><div><a href="{{ url_for('workspace.appointment',slug=business.slug,appointment_id=item.id) }}">{{ item.customer.name }} · {{ item.service_name }}</a><p>{{ item.starts_at|local_time(business.timezone) }}</p></div></div>{% else %}<p>No matching appointments.</p>{% endfor %}</section>
+{% if member.role == 'owner' %}
+<section class="card card-pad"><h2>Customers</h2>{% for row in customers %}<div class="list-row"><a href="{{ url_for('workspace.customer',slug=business.slug,customer_id=row.id) }}">{{ row.name }}</a></div>{% else %}<p>No matching customers.</p>{% endfor %}</section>
+<section class="card card-pad"><h2>Services</h2>{% for row in services %}<div class="list-row"><a href="{{ url_for('workspace.service_edit',slug=business.slug,service_id=row.id) }}">{{ row.name }}</a></div>{% else %}<p>No matching services.</p>{% endfor %}</section>
+{% endif %}</div>
+{% else %}<div class="measure">{{ empty('Search by name or service') }}</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro input(label, name, value='', type='text', required=false, hint=none, min=none, max=none, placeholder=none, readonly=false) %}
+<label class="field"><span>{{ label }}</span><input name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}" {% if required %}required{% endif %}{% if min is not none %} min="{{ min }}"{% endif %}{% if max is not none %} max="{{ max }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if readonly %} readonly{% endif %}>{% if hint %}<small>{{ hint }}</small>{% endif %}</label>
+{% endmacro %}
+{% macro area(label, name, value='', required=false) %}<label class="field"><span>{{ label }}</span><textarea name="{{ name }}" rows="4" {% if required %}required{% endif %}>{{ value or '' }}</textarea></label>{% endmacro %}
+{% macro check(label, name, checked=false) %}<label class="check"><input type="checkbox" name="{{ name }}" {% if checked %}checked{% endif %}><span>{{ label }}</span></label>{% endmacro %}
+{% macro status(value) %}<span class="status status-{{ value }}"><span aria-hidden="true"></span>{{ value|status_label }}</span>{% endmacro %}
+{% macro empty(title, message='') %}<div class="empty"><div class="empty-icon"><i data-lucide="calendar-days" aria-hidden="true"></i></div><h3>{{ title }}</h3>{% if message %}<p>{{ message }}</p>{% endif %}</div>{% endmacro %}
+{% macro pages(page, has_next) %}<nav class="pagination" aria-label="Pagination">{% if page > 1 %}<a class="button secondary small" data-page="{{ page - 1 }}" href="?{{ request.args.to_dict().items()|rejectattr('0','equalto','page')|list|urlencode }}&amp;page={{ page - 1 }}">Previous</a>{% endif %}<span>Page {{ page }}</span>{% if has_next %}<a class="button secondary small" href="?{{ request.args.to_dict().items()|rejectattr('0','equalto','page')|list|urlencode }}&amp;page={{ page + 1 }}">Next</a>{% endif %}</nav>{% endmacro %}
+{% macro price(value, currency) %}{{ value|money(currency) }}{% endmacro %}
+{% macro directory(cards) %}
+<div class="cards directory-cards">
+{% for card in cards %}{% set b = card.business %}
+<article class="card directory-card">
+<a class="card-media{% if b.demo and not b.cover %} demo-scene demo-{{ b.slug }}{% endif %}" href="{{ url_for('public.profile', slug=b.slug) }}" aria-label="{{ b.name }}">{% if b.cover %}<img src="{{ url_for('public.media', key=b.cover) }}" alt="" loading="lazy">{% elif not b.demo %}<span>{{ b.name[0] }}</span>{% endif %}</a>
+<div class="card-pad"><div class="card-topline"><span class="overline">{{ b.category.name if b.category else 'Services' }}{% if b.demo %} · Demo{% endif %}</span>{% if card.rating is not none %}<span class="rating" aria-label="{{ '%.1f'|format(card.rating) }} out of 5 stars">★ {{ '%.1f'|format(card.rating) }}</span>{% endif %}</div>
+<h3><a href="{{ url_for('public.profile', slug=b.slug) }}">{{ b.name }}</a></h3>
+<p class="muted">{{ b.address or 'Online appointments' }} · {{ 'Regular hours today' if card.opens else 'Check opening hours' }}</p>
+<div class="card-bottom"><span>{% if card.price is not none %}From <strong>{{ price(card.price,b.currency) }}</strong>{% else %}View services{% endif %}</span><a class="button secondary small" href="{{ url_for('public.book', slug=b.slug) }}">Book</a></div></div>
+</article>
+{% endfor %}</div>
+{% endmacro %}
+{% macro appointment_table(rows, slug) %}
+{% if rows %}<div class="table-wrap"><table><thead><tr><th>Customer</th><th>Service</th><th>Starts</th><th>Staff</th><th>Status</th></tr></thead><tbody>
+{% for item in rows %}<tr><td><a class="table-link" href="{{ url_for('workspace.appointment', slug=slug, appointment_id=item.id) }}">{{ item.customer.name }}</a></td><td>{{ item.service_name }}</td><td>{{ item.starts_at|local_time(item.business.timezone) }}</td><td>{{ item.employee.name }}</td><td>{{ status(item.status) }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}{{ empty('No appointments yet', 'Create an appointment or share your booking page.') }}{% endif %}
+{% endmacro %}

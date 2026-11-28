@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% from "components.html" import empty %}
+{% block title %}Team members · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Team members</h1><p>Manage who can take appointments and when they work.</p></div><a class="button primary" href="{{ url_for('workspace.team_edit',slug=business.slug) }}">{{ icon('plus') }} Add team member</a></div>
+<div class="cards">{% for employee in staff %}<article class="card card-pad"><span class="initial round">{{ employee.name[0] }}</span><h2>{{ employee.name }}</h2><p class="muted">{{ employee.bio or ('Active' if employee.active else 'Inactive') }}</p><div class="row"><small>{{ 'Account linked' if employee.user_id else 'No linked account' }}</small><a class="button secondary small" href="{{ url_for('workspace.team_edit',slug=business.slug,employee_id=employee.id) }}">Manage</a></div></article>{% else %}{{ empty('No team members yet') }}{% endfor %}</div>
+{% endblock %}

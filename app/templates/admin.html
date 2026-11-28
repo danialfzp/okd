@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf,input,empty,pages %}
+{% block title %}Platform administration · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Platform administration</h1><p>Manage accounts, categories and reported reviews.</p></div></div>
+<div class="metric-grid mini-metrics">{% for label,value in stats.items() %}<div class="card metric"><p>{{ label }}</p><strong>{{ value }}</strong></div>{% endfor %}</div>
+<nav class="account-nav" aria-label="Administration navigation">{% for key in sections %}<a href="{{ url_for('admin.index',section=key) }}" {% if key == section %}aria-current="page"{% endif %}>{{ key|capitalize }}</a>{% endfor %}</nav>
+<section class="card card-pad"><form method="get" class="actions" data-auto-search>{{ input('Search ' ~ section,'q',request.args.get('q','')) }}<button class="button secondary">Search</button></form>
+{% if section == 'categories' %}<form method="post" class="actions section-card">{{ csrf() }}{{ input('New category','name',required=true) }}<button class="button primary">Add category</button></form>{% endif %}
+{% if section == 'settings' %}<form method="post" class="actions section-card">{{ csrf() }}{{ input('Support email','value',page.items[0].value if page.items else '','email',true) }}<button class="button primary">Save support email</button></form>{% else %}
+{% for row in page.items %}<article class="list-row"><div>
+{% if section == 'users' %}<strong>{{ row.name }}</strong><p>{{ row.email }} · {{ 'Suspended' if row.suspended else 'Active' }}{% if row.administrator %} · Administrator{% endif %}</p>
+{% elif section == 'businesses' %}<strong>{{ row.name }}</strong><p>{{ row.slug }} · {{ 'Suspended' if row.suspended else 'Published' if row.published else 'Draft' }}</p>
+{% elif section == 'categories' %}<strong>{{ row.name }}</strong>
+{% elif section == 'reviews' %}<strong>Review {{ row.id }} · {{ row.rating }} / 5</strong><p>{{ row.body }} · {{ 'Hidden' if row.hidden else 'Reported' }}</p>
+{% elif section == 'audit' %}<strong>{{ row.event }}</strong><p>{{ row.created_at|local_time('UTC') }} UTC · Actor {{ row.actor_id or 'system' }}{% if row.business_id %} · Business {{ row.business_id }}{% endif %}</p>{% endif %}
+</div>
+{% if section in ['users','businesses','categories','reviews'] and not row.administrator %}<form method="post" class="actions">{{ csrf() }}<input type="hidden" name="id" value="{{ row.id }}">{% if section == 'categories' %}{{ input('Rename category','name',row.name,required=true) }}<button class="button secondary small">Save</button>{% elif section == 'reviews' %}<button class="button secondary small" name="action" value="show">{{ 'Show review' if row.hidden else 'Dismiss report' }}</button>{% if not row.hidden %}<button class="button danger small" name="action" value="hide">Hide review</button>{% endif %}{% else %}<button class="button secondary small">{{ 'Activate' if row.suspended else 'Suspend' }}</button>{% endif %}</form>{% endif %}</article>{% else %}{{ empty('No records found') }}{% endfor %}
+{{ pages(page.page,page.has_next) }}{% endif %}</section>
+{% endblock %}

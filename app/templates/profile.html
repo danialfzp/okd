@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf, empty, price %}
+{% block title %}{{ business.name }} · Morrow{% endblock %}
+{% block content %}
+<div class="profile-cover{% if business.demo and not business.cover %} demo-scene demo-{{ business.slug }}{% endif %}" {% if business.cover %}style="background-image:url('{{ url_for('public.media', key=business.cover) }}')"{% endif %}></div>
+<div class="profile-heading"><div class="profile-logo">{% if business.logo %}<img src="{{ url_for('public.media', key=business.logo) }}" alt="">{% else %}{{ business.name[0] }}{% endif %}</div><div><p class="overline">{{ business.category.name if business.category else 'Appointments' }}{% if business.demo %} · Demo business{% endif %}</p><h1>{{ business.name }}</h1><p class="muted">{{ business.address or 'Online appointments' }}</p></div><div class="actions profile-actions">
+{% if current_user.is_authenticated %}<form method="post" action="{{ url_for('account.favorite',slug=business.slug) }}">{{ csrf() }}<button class="button secondary">{{ icon('heart') }} {{ 'Remove favorite' if favorite else 'Save favorite' }}</button></form>{% endif %}
+<button class="button secondary" type="button" data-copy="{{ public_link }}">{{ icon('share-2') }} Share</button>
+<a class="button primary" href="{{ url_for('public.book',slug=business.slug) }}" data-accent="{{ business.accent }}">Book appointment {{ icon('arrow-right') }}</a></div></div>
+<div class="split">
+<div>
+<section class="card card-pad section-card"><h2>About</h2><p class="preserve">{{ business.description or 'Browse services and see available appointment times.' }}</p></section>
+<section class="card card-pad section-card"><h2>Services</h2>{% for service in services %}
+<article class="list-row">{% if service.image %}<img class="service-thumbnail" src="{{ url_for('public.media',key=service.image) }}" alt="" loading="lazy">{% endif %}<div><h3>{{ service.name }}</h3><p>{{ service.description }}</p><small>{{ service.duration }} min · {{ price(service.price,business.currency) }}</small></div><a class="button secondary small" href="{{ url_for('public.book',slug=business.slug,service=service.id) }}">Select</a></article>
+{% else %}{{ empty('No services available') }}{% endfor %}</section>
+<section class="card card-pad section-card"><h2>Customer reviews</h2>{% for review in reviews %}<article class="list-row"><div><strong>{{ review.user.name if review.user else 'Customer' }}</strong><p><span class="rating">★ {{ review.rating }} / 5</span> · {{ review.created_at|local_time(business.timezone,'%b %d, %Y') }}</p><p>{{ review.body }}</p>{% if review.response %}<blockquote><strong>Response from {{ business.name }}</strong><p>{{ review.response }}</p></blockquote>{% endif %}</div></article>{% else %}<p class="muted">No reviews yet.</p>{% endfor %}</section>
+</div>
+<div>
+<section class="card card-pad section-card"><h2>Team</h2>{% for employee in staff %}<div class="list-row"><span class="initial round">{{ employee.name[0] }}</span><div><strong>{{ employee.name }}</strong><p>{{ employee.bio }}</p></div></div>{% else %}<p class="muted">Team details will appear here.</p>{% endfor %}</section>
+<section class="card card-pad section-card"><h2>Opening hours</h2><p class="muted">{{ business.timezone }}</p>{% set weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}{% for hour in hours %}<div class="row small"><span>{{ weekdays[hour.weekday] }}</span><span>{{ '%02d:%02d'|format(hour.start_minute//60,hour.start_minute%60) }}–{{ '%02d:%02d'|format(hour.end_minute//60,hour.end_minute%60) }}</span></div>{% endfor %}</section>
+<section class="card card-pad section-card"><h2>Contact</h2>{% if business.address %}<p>{{ business.address }}</p>{% endif %}{% if business.phone %}<p>{{ business.phone }}</p>{% endif %}{% if business.email %}<p><a href="mailto:{{ business.email }}">{{ business.email }}</a></p>{% endif %}{% if business.website %}<a href="{{ business.website }}">Visit website</a>{% endif %}</section>
+</div></div>
+<a class="button primary mobile-book" href="{{ url_for('public.book',slug=business.slug) }}" data-accent="{{ business.accent }}">Book appointment</a>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf %}
+{% import "forms.html" as fields %}
+{% set label = {'profile':'Business profile','appearance':'Appearance','booking-settings':'Booking settings'}[section] %}
+{% block title %}{{ label }} · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>{{ label }}</h1></div>{% if business.published %}<a class="button secondary" href="{{ url_for('public.profile',slug=business.slug) }}">View booking page {{ icon('external-link') }}</a>{% endif %}</div>
+<form class="card card-pad measure form-stack" method="post" enctype="multipart/form-data" data-dirty>{{ csrf() }}
+{% if section == 'profile' %}{{ fields.profile(business,categories) }}{% elif section == 'appearance' %}{{ fields.appearance(business) }}{% else %}{{ fields.policy(rules) }}{% endif %}
+<div><button class="button primary">Save changes</button></div></form>
+{% endblock %}

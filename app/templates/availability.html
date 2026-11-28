@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf, input %}
+{% from "forms.html" import hours %}
+{% macro staff_select(staff) %}<label class="field"><span>Team member</span><select name="employee"><option value="">Entire business</option>{% for e in staff %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro remove(action, id) %}<form method="post">{{ csrf() }}<input type="hidden" name="id" value="{{ id }}"><button class="button secondary small" name="action" value="{{ action }}">Remove</button></form>{% endmacro %}
+{% block title %}Availability · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Availability</h1><p>Manage opening hours and exceptions in {{ business.timezone }}.</p></div></div>
+<div class="split">
+<section class="card card-pad section-card"><h2>{{ 'Business hours' if member.role == 'owner' else 'Your working hours' }}</h2><form method="post" class="form-stack">{{ csrf() }}{{ hours(schedule) }}{% if member.role == 'owner' or member.manage_hours %}<div><button class="button primary" name="action" value="{{ 'hours' if member.role == 'owner' else 'staff_hours' }}">Save hours</button></div>{% else %}<p class="muted">Contact your manager to change your hours.</p>{% endif %}</form></section>
+<div>
+{% if member.role == 'owner' %}
+<section class="card card-pad section-card"><h2>Block time</h2><form method="post" class="form-stack">{{ csrf() }}{{ staff_select(staff) }}<div class="form-grid">{{ input('Starts','start',type='datetime-local',required=true) }}{{ input('Ends','end',type='datetime-local',required=true) }}</div>{{ input('Reason','reason') }}<div><button class="button primary" name="action" value="block">Block time</button></div></form>
+{% for item in blocks %}<div class="row"><span>{{ item.reason or 'Blocked time' }} · {{ item.starts_at|local_time(business.timezone) }} to {{ item.ends_at|local_time(business.timezone) }}</span>{{ remove('remove_block',item.id) }}</div>{% endfor %}</section>
+<section class="card card-pad section-card"><h2>Holidays</h2><form method="post" class="actions">{{ csrf() }}{{ input('Date','day',type='date',required=true) }}{{ input('Name','reason') }}<button class="button secondary" name="action" value="holiday">Add holiday</button></form>
+{% for item in holidays %}<div class="row"><span>{{ item.day }} · {{ item.reason or 'Holiday' }}</span>{{ remove('remove_holiday',item.id) }}</div>{% endfor %}</section>
+<section class="card card-pad section-card"><h2>One-time break</h2><form method="post" class="form-stack">{{ csrf() }}{{ staff_select(staff) }}{{ input('Date','day',type='date',required=true) }}<div class="form-grid">{{ input('Start','start',type='time',required=true) }}{{ input('End','end',type='time',required=true) }}</div>{{ input('Reason','reason') }}<div><button class="button secondary" name="action" value="break">Add break</button></div></form>
+{% for item in breaks %}<div class="row"><span>{{ item.day }} · {{ item.reason or 'Break' }}</span>{{ remove('remove_break',item.id) }}</div>{% endfor %}</section>
+{% endif %}
+<section class="card card-pad section-card"><h2>Time off</h2><form method="post" class="form-stack">{{ csrf() }}{% if member.role == 'owner' %}<label class="field"><span>Team member</span><select name="employee" required><option value="">Choose team member</option>{% for e in staff %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select></label>{% endif %}<div class="form-grid">{{ input('From','from_day',type='date',required=true) }}{{ input('Through','to_day',type='date',required=true) }}</div>{{ input('Reason','reason') }}<div><button class="button primary" name="action" value="time_off">{{ 'Add time off' if member.role == 'owner' else 'Request time off' }}</button></div></form>
+{% for item,name in away %}<div class="list-row"><div><strong>{{ name }}</strong><p>{{ item.start_day }} to {{ item.end_day }} · {{ item.status|capitalize }}{% if item.reason %} · {{ item.reason }}{% endif %}</p></div>{% if item.status == 'pending' and member.role == 'owner' %}<form class="actions" method="post">{{ csrf() }}<input type="hidden" name="id" value="{{ item.id }}"><button class="button secondary small" name="action" value="approve">Approve</button><button class="button secondary small" name="action" value="reject">Reject</button></form>{% endif %}{% if member.role == 'owner' or item.status == 'pending' %}{{ remove('remove_time_off',item.id) }}{% endif %}</div>{% endfor %}
+</section></div></div>
+{% endblock %}

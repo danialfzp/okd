@@ -1,0 +1,11 @@
+Flask>=3.1,<4
+Flask-SQLAlchemy>=3.1,<4
+Flask-Login>=0.6.3,<1
+Flask-WTF>=1.2,<2
+Flask-Migrate>=4,<5
+python-dotenv>=1,<2
+Pillow>=11,<14
+waitress>=3,<4
+pytest>=8,<10
+tzdata
+qrcode>=8,<9

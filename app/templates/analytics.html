@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "components.html" import price %}
+{% from "forms.html" import date_ranges %}
+{% block title %}Analytics · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Analytics</h1><p>{{ stats.start }} to {{ stats.end }} · {{ business.timezone }}</p></div>{{ date_ranges() }}</div>
+<div class="metric-grid mini-metrics"><div class="card metric"><p>Completed</p><strong>{{ stats.completed }}</strong></div><div class="card metric"><p>Estimated completed-service revenue</p><strong>{{ price(stats.revenue,stats.currency) }}</strong></div><div class="card metric"><p>New customers</p><strong>{{ stats.new_customers }}</strong></div><div class="card metric"><p>No-show rate</p><strong>{{ stats.no_show_rate }}%</strong></div></div>
+<div class="chart-grid" data-dashboard data-statistics="{{ stats|tojson|forceescape }}">
+{% for key,label in [('appointments','Appointment trends'),('revenue','Estimated revenue over time'),('services','Appointments by service'),('statuses','Appointment status distribution'),('employees','Employee appointment volume'),('customers','Customer growth'),('peaks','Peak booking hours')] %}<section class="card card-pad"><h2>{{ label }}</h2><div class="chart"><canvas data-chart="{{ key }}" aria-label="{{ label }}" role="img"></canvas></div><details class="chart-details"><summary>View data</summary>
+{% if key in ['appointments','revenue','customers'] %}{% for row in stats.series %}<div class="row"><span>{{ row.date }}</span><span>{{ price(row[key],stats.currency) if key == 'revenue' else row[key] }}</span></div>{% endfor %}
+{% elif key == 'services' %}{% for name,count in stats.services %}<div class="row"><span>{{ name }}</span><span>{{ count }}</span></div>{% endfor %}
+{% elif key == 'statuses' %}{% for name,count in stats.statuses.items() %}<div class="row"><span>{{ name|status_label }}</span><span>{{ count }}</span></div>{% endfor %}
+{% elif key == 'employees' %}{% for employee in stats.employees %}<div class="row"><span>{{ employee.name }}</span><span>{{ employee.appointments }} appointments{% if employee.utilization is not none %} · {{ employee.utilization }}% regular hours utilized{% endif %}</span></div>{% endfor %}
+{% else %}{% for row in stats.peaks %}<div class="row"><span>{{ '%02d:00'|format(row.hour) }}</span><span>{{ row.count }}</span></div>{% endfor %}{% endif %}
+</details></section>{% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static',filename='vendor/chart.js') }}"></script><script defer src="{{ url_for('static',filename='js/analytics.js') }}"></script>{% endblock %}

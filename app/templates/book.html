@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "components.html" import empty, price %}
+{% block title %}{{ 'Reschedule' if rescheduling else 'Book an appointment' }} · {{ business.name }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="overline">{{ business.name }}</p><h1>{{ 'Reschedule appointment' if rescheduling else 'Create appointment' if manual else 'Book an appointment' }}</h1><p>Times are shown in {{ business.timezone }}.</p></div>{% if not manual %}<a class="button secondary" href="{{ url_for('public.profile', slug=business.slug) }}">Business profile</a>{% endif %}</div>
+{% if services %}
+<div class="booking-layout" data-booking data-business="{{ business.id }}" data-key="{{ request_key }}" data-workspace="{{ '1' if manual else '' }}" data-appointment="{{ rescheduling.id if rescheduling else '' }}" data-staff="{{ rescheduling.employee_id if rescheduling else preferred_employee or '' }}" data-return="{{ url_for('workspace.appointment',slug=business.slug,appointment_id=rescheduling.id) if rescheduling and manual else url_for('account.appointment',appointment_id=rescheduling.id) if rescheduling else '' }}">
+<form class="card card-pad form-stack" data-booking-form>
+<label class="field"><span id="booking-service-label">Service</span><select name="service" aria-labelledby="booking-service-label" required {% if rescheduling %}aria-readonly="true"{% endif %}><option value="" {% if rescheduling %}disabled{% endif %}>Select a service</option>
+{% for service in services %}<option value="{{ service.id }}" data-name="{{ rescheduling.service_name if rescheduling else service.name }}" data-price="{{ price(rescheduling.price if rescheduling else service.price, rescheduling.currency if rescheduling else business.currency) }}" data-duration="{{ rescheduling.duration if rescheduling else service.duration }}" data-staff-list='{{ service.employees|selectattr("active")|map(attribute="id")|list|tojson }}' {% if selected == service.id %}selected{% endif %}>{{ rescheduling.service_name if rescheduling else service.name }} · {{ rescheduling.duration if rescheduling else service.duration }} min</option>{% endfor %}
+</select></label>
+{% if manual and not rescheduling %}<label class="field"><span>Customer</span><select name="customer" required><option value="">Select a customer</option>{% for customer in customers %}<option value="{{ customer.id }}" {% if selected_customer == customer.id %}selected{% endif %}>{{ customer.name }} · {{ customer.email }}</option>{% endfor %}</select><small>Find additional records in <a href="{{ url_for('workspace.customers',slug=business.slug) }}">Customers</a>.</small></label>{% endif %}
+{% set ns = namespace(seen=[]) %}
+<label class="field"><span id="booking-team-label">Team member</span><select name="employee" aria-labelledby="booking-team-label"><option value="">Any available team member</option>{% for service in services %}{% for employee in service.employees if employee.active and employee.id not in ns.seen %}<option value="{{ employee.id }}">{{ employee.name }}</option>{% set ns.seen = ns.seen + [employee.id] %}{% endfor %}{% endfor %}</select></label>
+<label class="field"><span id="booking-date-label">Date</span><input type="date" name="day" aria-labelledby="booking-date-label" min="{{ start_day }}" max="{{ end_day }}" value="{{ prefill or start_day }}" required></label>
+<section aria-labelledby="time-title"><h2 id="time-title">Available times</h2><p data-slot-status class="muted" role="status">Choose a service to see times.</p><div class="slots" data-slots></div></section>
+{% if current_user.is_authenticated and not manual and not rescheduling %}<div class="well"><strong>Booking as {{ current_user.name }}</strong><p>{{ current_user.email }}{% if current_user.phone %} · {{ current_user.phone }}{% endif %}</p><a href="{{ url_for('account.settings') }}">Edit contact information</a></div>{% endif %}
+<p data-booking-error class="inline-error" role="alert" hidden></p>
+{% if not current_user.is_authenticated %}<div class="actions"><a class="button primary" data-book-auth href="{{ url_for('auth.login_view', booking=business.slug, service=selected) }}">Sign in to book</a><a data-book-auth href="{{ url_for('auth.register', booking=business.slug, service=selected) }}">Create an account</a></div>
+{% else %}<button type="submit" class="button primary" {% if not manual %}data-accent="{{ business.accent }}"{% endif %} data-confirm disabled>{{ 'Confirm new time' if rescheduling else 'Confirm appointment' }} {{ icon('arrow-right') }}</button>{% endif %}
+<noscript><p>Enable JavaScript to view live availability and confirm your appointment.</p></noscript>
+</form>
+<aside class="card card-pad booking-summary"><h2>Appointment summary</h2><dl><dt>Service</dt><dd data-summary-service>Select a service</dd><dt>Team member</dt><dd data-summary-staff>Any available</dd><dt>Date and time</dt><dd data-summary-time>Select a time</dd><dt>Duration</dt><dd data-summary-duration>—</dd><dt>Price</dt><dd data-summary-price>—</dd></dl>{% if business.settings.policy %}<p class="muted preserve">{{ business.settings.policy }}</p>{% endif %}<p class="muted">Online changes close {{ business.settings.cancellation_minutes }} minutes before the appointment.</p></aside>
+</div>
+{% else %}{{ empty('No services available for booking') }}{% endif %}
+{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static',filename='js/booking.js') }}"></script>{% endblock %}

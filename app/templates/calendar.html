@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Calendar · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Calendar</h1><p>{{ business.timezone }}</p></div><div class="actions"><a class="button secondary" href="{{ url_for('workspace.calendar_export',slug=business.slug) }}">{{ icon('download') }} Export ICS</a>{% if member.role == 'owner' %}<a class="button primary" href="{{ url_for('workspace.manual',slug=business.slug) }}">{{ icon('plus') }} New appointment</a>{% endif %}</div></div>
+<div class="card card-pad" data-calendar-group>
+<form class="actions calendar-filters">
+{% if staff %}<label class="field"><span>Team member</span><select name="employee"><option value="">All team members</option>{% for e in staff %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select></label>{% endif %}
+<label class="field"><span>Service</span><select name="service"><option value="">All services</option>{% for service in services %}<option value="{{ service.id }}">{{ service.name }}</option>{% endfor %}</select></label>
+<label class="field"><span>Status</span><select name="status"><option value="">All statuses</option>{% for s in statuses %}<option value="{{ s }}">{{ s|status_label }}</option>{% endfor %}</select></label>
+</form>
+<p data-calendar-error class="inline-error" role="alert" hidden></p>
+<div data-calendar data-workspace="{{ business.id }}" data-timezone="{{ business.timezone }}" data-interval="{{ business.settings.interval_minutes }}" data-manual="{{ url_for('workspace.manual',slug=business.slug) if member.role == 'owner' else '' }}"></div>
+<noscript><p><a href="{{ url_for('workspace.appointments',slug=business.slug) }}">Browse appointments</a></p></noscript>
+<dialog data-calendar-detail><form method="dialog"><button class="icon-button" aria-label="Close">{{ icon('x') }}</button></form><h2 data-event-title></h2><p data-event-time></p><p data-event-status></p><a class="button primary" data-event-link>Open appointment</a></dialog>
+</div>
+{% endblock %}
+{% block scripts %}
+<script defer src="{{ url_for('static',filename='vendor/fullcalendar.js') }}"></script><script defer src="{{ url_for('static',filename='vendor/luxon.js') }}"></script><script defer src="{{ url_for('static',filename='vendor/fullcalendar-luxon.js') }}"></script><script defer src="{{ url_for('static',filename='js/calendar.js') }}"></script>
+{% endblock %}

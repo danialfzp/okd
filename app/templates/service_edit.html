@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf %}
+{% import "forms.html" as fields %}
+{% block title %}Service editor · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a href="{{ url_for('workspace.services',slug=business.slug) }}">← Services</a><h1>{{ service.name if service else 'New service' }}</h1></div></div>
+<form method="post" enctype="multipart/form-data" class="card card-pad form-stack measure" data-dirty>{{ csrf() }}{{ fields.service_fields(service,staff,service_categories,price_scale) }}<div><button class="button primary">Save service</button></div></form>
+{% if service %}<form method="post" class="card card-pad actions measure section-card">{{ csrf() }}<button class="button secondary" name="action" value="duplicate">Duplicate service</button><button class="button secondary" name="action" value="{{ 'archive' if service.active else 'restore' }}">{{ 'Archive service' if service.active else 'Restore service' }}</button></form>{% endif %}
+{% endblock %}

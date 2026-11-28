@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% from "components.html" import input %}
+{% block content %}<div class="page-heading"><div><h1>Team invitation</h1><p>Invitation for {{ email }}</p></div></div><section class="card card-pad form-stack measure">{{ input('Invitation link','link',link,readonly=true) }}<div class="actions"><button class="button primary" type="button" data-copy="{{ link }}">Copy invitation</button><a href="{{ url_for('workspace.team',slug=business.slug) }}">Back to team</a></div></section>{% endblock %}

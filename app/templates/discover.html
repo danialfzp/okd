@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "components.html" import input, directory, empty, pages %}
+{% block title %}Explore businesses · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Explore businesses</h1><p>Search services and find a time that works for you.</p></div></div>
+<form class="card card-pad filter-grid" method="get">
+{{ input('Service or business','q',request.args.get('q',''),placeholder='Search the directory') }}
+{{ input('Location','location',request.args.get('location',''),placeholder='City or area') }}
+<label class="field"><span>Category</span><select name="category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.id }}" {% if request.args.get('category') == c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+{{ input('Available on','day',request.args.get('day',''),'date') }}
+{{ input('Max price','max_price',request.args.get('max_price',''),placeholder='e.g. 100') }}
+{{ input('Price currency','currency',request.args.get('currency',''),placeholder='e.g. USD') }}
+<label class="field"><span>Sort by</span><select name="sort"><option value="name">Business name</option><option value="recent" {% if request.args.get('sort') == 'recent' %}selected{% endif %}>Recently added</option></select></label>
+<div class="actions"><button class="button primary">Apply filters</button><a href="{{ url_for('public.discover') }}">Clear</a></div>
+</form>
+{% if cards %}{{ directory(cards) }}{% else %}{{ empty('No businesses found', 'Try a different search or clear some filters.') }}{% endif %}
+{{ pages(page,has_next) }}
+{% endblock %}

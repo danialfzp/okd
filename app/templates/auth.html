@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf, input %}
+{% block title %}{{ title }} · Morrow{% endblock %}
+{% block content %}
+<div class="auth-frame card">
+<div class="auth-panel"><span class="brandmark">{{ icon('calendar-check') }}</span><h1>{{ title }}</h1>
+{% if mode == 'register' %}<p class="muted">Book appointments and manage them in one place.</p>{% elif mode == 'forgot' %}<p class="muted">Enter the email address for your account.</p>{% endif %}
+{% if mode == 'invite_guest' %}<div class="actions"><a class="button primary" href="{{ url_for('auth.login_view') }}">Sign in to accept</a><a href="{{ url_for('auth.register') }}">Create an account</a></div>{% else %}<form method="post" class="form-stack">{{ csrf() }}
+{% if mode == 'register' %}{{ input('Full name','name',request.form.get('name',''),required=true) }}{% endif %}
+{% if mode in ['login','register','forgot'] %}{{ input('Email address','email',request.form.get('email',''),'email',true) }}{% endif %}
+{% if mode in ['login','register','reset'] %}<label class="field"><span>Password</span><input name="password" type="password" autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}" required {% if mode != 'login' %}minlength="12"{% endif %} maxlength="128">{% if mode != 'login' %}<small>Use at least 12 characters.</small>{% endif %}</label>{% endif %}
+<button class="button primary">{{ {'login':'Sign in','register':'Create account','forgot':'Send reset link','reset':'Save new password','invite':'Accept invitation'}[mode] }}</button>
+</form>{% endif %}
+{% if mode == 'login' %}<div class="auth-links"><a href="{{ url_for('auth.forgot') }}">Forgot password?</a><a href="{{ url_for('auth.register') }}">Create account</a></div>{% elif mode == 'register' %}<p class="auth-links">Already have an account? <a href="{{ url_for('auth.login_view') }}">Sign in</a></p>{% endif %}
+</div><div class="auth-art"><div><h2>Time, well booked.</h2><p>Appointments, customers and calendars in one place.</p></div></div></div>
+{% endblock %}

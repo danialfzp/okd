@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf, status, price %}
+{% block title %}Appointment details · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a class="text-link" href="{{ url_for('workspace.appointments',slug=business.slug) }}">← Appointments</a><h1>{{ item.service_name }}</h1><p>{{ item.starts_at|local_time(business.timezone) }} · {{ business.timezone }}</p></div>{{ status(item.status) }}</div>
+<div class="split"><article class="card card-pad section-card"><h2>Appointment details</h2><dl><dt>Customer</dt><dd>{% if member.role == 'owner' %}<a href="{{ url_for('workspace.customer',slug=business.slug,customer_id=item.customer.id) }}">{{ item.customer.name }}</a>{% else %}{{ item.customer.name }}{% endif %}</dd><dt>Contact</dt><dd>{{ item.customer.email }}{% if item.customer.phone %}<br>{{ item.customer.phone }}{% endif %}</dd><dt>Team member</dt><dd>{{ item.employee.name }}</dd><dt>Duration</dt><dd>{{ item.duration }} minutes</dd>{% if item.service.location %}<dt>Location or meeting details</dt><dd>{{ item.service.location }}</dd>{% endif %}{% if member.role == 'owner' %}<dt>Price</dt><dd>{{ price(item.price,item.currency) }}</dd>{% endif %}</dl>
+{% if member.role == 'owner' and item.status in ['pending','confirmed'] %}<p><a class="button secondary" href="{{ url_for('workspace.reschedule',slug=business.slug,appointment_id=item.id) }}">Reschedule</a></p>{% endif %}
+{% if statuses %}<form class="actions" method="post" action="{{ url_for('workspace.appointment_status',slug=business.slug,appointment_id=item.id) }}">{{ csrf() }}<label class="field"><span>Update status</span><select name="status">{% for s in statuses %}<option value="{{ s }}">{{ s|status_label }}</option>{% endfor %}</select></label><button class="button primary">Update</button></form>{% endif %}</article>
+<article class="card card-pad section-card"><h2>Appointment history</h2>{% for log in history %}<div class="row"><span>{{ log.action|status_label }}</span><span>{{ log.created_at|local_time(business.timezone) }}</span></div>{% else %}<p class="muted">No history recorded.</p>{% endfor %}</article></div>
+{% endblock %}

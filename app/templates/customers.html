@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "components.html" import input, empty, pages %}
+{% block title %}Customers · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Customers</h1><p>Manage contact details and appointment history for this business.</p></div><div class="actions"><a class="button secondary" href="{{ url_for('workspace.customers_export',slug=business.slug) }}?{{ request.args.to_dict()|urlencode }}">{{ icon('download') }} Export CSV</a><a class="button primary" href="{{ url_for('workspace.customer',slug=business.slug) }}">{{ icon('plus') }} Add customer</a></div></div>
+<div class="card"><form method="get" class="card-pad actions" data-auto-search>{{ input('Search','q',request.args.get('q',''),placeholder='Name, email or phone') }}
+<label class="field"><span>Tag</span><select name="tag"><option value="">All tags</option>{% for tag in tags %}<option {% if request.args.get('tag') == tag %}selected{% endif %}>{{ tag }}</option>{% endfor %}</select></label>
+<label class="field"><span>View</span><select name="archive"><option value="0">Active</option><option value="1" {% if request.args.get('archive') == '1' %}selected{% endif %}>Archived</option></select></label>
+<label class="field"><span>Sort</span><select name="sort"><option value="name">Name</option><option value="new" {% if request.args.get('sort') == 'new' %}selected{% endif %}>Newest first</option></select></label><button class="button secondary">Apply</button></form>
+{% if page.items %}<div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Customer since</th></tr></thead><tbody>{% for item in page.items %}<tr><td><a class="table-link" href="{{ url_for('workspace.customer',slug=business.slug,customer_id=item.id) }}">{{ item.name }}</a></td><td>{{ item.email }}</td><td>{{ item.phone or '—' }}</td><td>{{ item.created_at|local_time(business.timezone,'%b %d, %Y') }}</td></tr>{% endfor %}</tbody></table></div>{% else %}{{ empty('No customers found','Adjust your filters or add a customer.') }}{% endif %}{{ pages(page.page,page.has_next) }}</div>
+{% endblock %}

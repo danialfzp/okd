@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf, input, area, check %}
+{% from "forms.html" import hours %}
+{% block title %}Manage team member · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a href="{{ url_for('workspace.team',slug=business.slug) }}">← Team members</a><h1>{{ employee.name if employee else 'Add team member' }}</h1></div></div>
+<form method="post" class="card card-pad form-stack measure" data-dirty>{{ csrf() }}{{ input('Name','name',employee.name if employee else '',required=true) }}{{ area('Public bio','bio',employee.bio if employee else '') }}{{ check('Active and available for assignment','active',not employee or employee.active) }}
+{% if employee and employee.user_id %}{{ check('Allow this employee to change their working hours','manage_hours',permission) }}{% endif %}<h2>Working hours</h2>{{ hours(schedule) }}<div><button class="button primary">Save team member</button></div></form>
+{% if employee and not employee.user_id and employee.active %}<section class="card card-pad section-card measure"><h2>Invite to the workspace</h2><p class="muted">The invitation is valid for seven days. Share the link with the team member so they can accept it using the invited email address.</p><form method="post" action="{{ url_for('workspace.team_invite',slug=business.slug,employee_id=employee.id) }}" class="actions">{{ csrf() }}{{ input('Email address','email',type='email',required=true) }}<button class="button primary">Create invitation</button></form></section>{% endif %}
+{% endblock %}

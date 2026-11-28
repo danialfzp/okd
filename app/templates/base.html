@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-theme="{{ current_user.theme if current_user.is_authenticated else 'system' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block title %}Morrow · Appointment booking{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+<script defer src="{{ url_for('static', filename='vendor/lucide.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/site.js') }}"></script>
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% macro brand() %}<a class="brand" href="{{ url_for('public.home') }}"><span class="brandmark" aria-hidden="true"><i data-lucide="calendar-check"></i></span>Morrow</a>{% endmacro %}
+{% macro icon(name) %}<i data-lucide="{{ name }}" aria-hidden="true"></i>{% endmacro %}
+{% macro logout() %}<form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="nav-logout">{{ icon('log-out') }} Sign out</button></form>{% endmacro %}
+{% if member is defined %}
+<div class="workspace">
+  <aside class="sidebar" id="site-navigation" aria-label="Workspace navigation">
+    {{ brand() }}
+    <details class="switcher"><summary><span class="initial">{{ business.name[0] }}</span><span>{{ business.name }}<small>{{ member.role|capitalize }} workspace</small></span>{{ icon('chevrons-up-down') }}</summary>
+      <div class="switch-list">{% for m in memberships if not m.business.suspended %}<a href="{{ url_for('workspace.overview', slug=m.business.slug) }}">{{ m.business.name }}</a>{% endfor %}<a href="{{ url_for('account.home') }}">Personal account</a><a href="{{ url_for('workspace.create') }}">New business</a></div>
+    </details>
+    {% set groups = [('Workspace', [('overview','Overview','layout-dashboard'), ('calendar','Calendar','calendar-days'), ('appointments','Appointments','list-checks'), ('customers','Customers','users')]), ('Business management', [('services','Services','layers'),('team','Team members','contact-round'),('availability','Availability','clock'),('profile','Business profile','store')]), ('Growth and insights', [('analytics','Analytics','chart-no-axes-combined'),('reviews','Reviews','star'),('reports','Reports','file-text')]), ('Preferences',[('notifications','Notifications','bell'),('booking-settings','Booking settings','sliders-horizontal'),('appearance','Appearance','palette'),('account-settings','Account settings','settings')])] %}
+    <nav class="side-nav">
+    {% for group, links in groups %}
+      {% set visible = links if member.role == 'owner' else links|selectattr('0','in', ['calendar','appointments','availability','notifications','account-settings'])|list %}
+      {% if visible %}<p>{{ group }}</p>{% endif %}
+      {% for path, label, glyph in visible %}
+        {% if path == 'notifications' %}{% set href = url_for('account.notifications') %}
+        {% elif path == 'account-settings' %}{% set href = url_for('account.settings') %}
+        {% elif path == 'overview' %}{% set href = url_for('workspace.overview', slug=business.slug) %}
+        {% else %}{% set href = url_for('workspace.overview', slug=business.slug) ~ '/' ~ path %}{% endif %}
+        <a href="{{ href }}" {% if request.path == href or (path != 'overview' and request.path.startswith(href ~ '/')) %}aria-current="page"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a>
+      {% endfor %}
+    {% endfor %}
+    </nav>
+    <div class="side-foot"><a href="{{ url_for('workspace.help_page', slug=business.slug) }}">{{ icon('circle-help') }} Help and support</a>{{ logout() }}</div>
+  </aside>
+  <div class="workspace-body">
+    <header class="workspace-top"><button class="icon-button" type="button" data-menu aria-controls="site-navigation" aria-expanded="false" aria-label="Toggle workspace navigation">{{ icon('panel-left') }}</button><span>{{ business.name }}</span><div class="top-end"><a class="icon-button" href="{{ url_for('workspace.search',slug=business.slug) }}" aria-label="Search workspace">{{ icon('search') }}</a><a class="icon-button" href="{{ url_for('account.notifications') }}" aria-label="Notifications">{{ icon('bell') }}</a><a class="initial round" href="{{ url_for('account.settings') }}" aria-label="Account settings">{{ current_user.name[0] }}</a></div></header>
+{% else %}
+<header class="site-header"><div class="wrap nav-bar">{{ brand() }}<button class="icon-button mobile-menu" type="button" data-menu aria-controls="site-navigation" aria-expanded="false" aria-label="Toggle navigation">{{ icon('menu') }}</button>
+<nav id="site-navigation" class="public-nav" aria-label="Main navigation"><a href="{{ url_for('public.discover') }}">Explore businesses</a>{% if current_user.is_authenticated %}<a href="{{ url_for('account.home') }}">My appointments</a>{% if current_user.administrator %}<a href="{{ url_for('admin.index') }}">Admin</a>{% endif %}{{ logout() }}{% else %}<a href="{{ url_for('auth.register',intent='owner') }}">For businesses</a><a href="{{ url_for('auth.login_view') }}">Sign in</a><a class="button primary small" href="{{ url_for('auth.register') }}">Get started {{ icon('arrow-up-right') }}</a>{% endif %}</nav></div></header>
+{% endif %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}<div class="flash-wrap wrap" aria-live="polite">{% for type, message in messages %}<div class="flash {{ type }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+<main id="main" tabindex="-1" class="{% if member is defined %}workspace-main{% else %}{% block main_class %}wrap public-main{% endblock %}{% endif %}">
+{% block content %}{% endblock %}
+</main>
+{% if member is defined %}</div></div>{% else %}
+<footer class="site-footer"><div class="wrap footer-inner">{{ brand() }}<p>Appointments, without the back-and-forth.</p><nav aria-label="Footer navigation"><a href="{{ url_for('public.discover') }}">Explore</a><a href="{{ url_for('workspace.create') }}">For businesses</a><a href="{{ url_for('account.home') }}">Account</a></nav></div></footer>
+{% endif %}
+{% block scripts %}{% endblock %}
+</body></html>

@@ -1,0 +1,54 @@
+{% from "components.html" import input, area, check %}
+{% macro profile(business, categories) %}
+<div class="form-grid">{{ input('Business name','name',business.name,required=true) }}
+<label class="field"><span>Category</span><select name="category" required><option value="">Select a category</option>{% for category in categories %}<option value="{{ category.id }}" {% if business.category_id == category.id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label>
+{{ input('Booking page URL slug','slug',business.slug,hint='Leave blank to use your business name.') }}
+{{ input('Address or service area','address',business.address) }}
+{{ input('Time zone','timezone',business.timezone,required=true,hint='IANA format, such as America/New_York.') }}
+{{ input('Currency code','currency',business.currency,required=true,readonly=business.published) }}
+{{ input('Public email','email',business.email,'email') }}
+{{ input('Public phone','phone',business.phone,'tel') }}
+{{ input('Website','website',business.website,'url') }}</div>
+{{ check('Offer online appointments','online',business.online) }}
+{{ area('Description','description',business.description) }}
+{% endmacro %}
+{% macro appearance(business) %}
+{{ input('Booking page URL slug','slug',business.slug,required=true) }}
+{{ input('Brand accent','accent',business.accent,'color',true) }}
+<label class="field"><span>Business logo</span><input name="logo" type="file" accept="image/jpeg,image/png,image/webp">{% if business.logo %}<small>Logo uploaded.</small>{% endif %}</label>
+<label class="field"><span>Cover image</span><input name="cover" type="file" accept="image/jpeg,image/png,image/webp">{% if business.cover %}<small>Cover uploaded.</small>{% endif %}</label>
+{% endmacro %}
+{% macro service_fields(service, staff, categories, price_scale=100) %}
+<div class="form-grid">{{ input('Service name','name',service.name if service else '',required=true) }}
+<label class="field"><span>Category</span><select name="category"><option value="">Uncategorized</option>{% for category in categories %}<option value="{{ category.id }}" {% if service and service.category_id == category.id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label>
+{{ input('Duration (minutes)','duration',service.duration if service else 30,'number',true,min=5,max=720) }}
+{{ input('Price in business currency','price',service.price / price_scale if service else '0',required=true) }}
+{{ input('Buffer before (minutes)','buffer_before',service.buffer_before if service else 0,'number',true,min=0,max=180) }}
+{{ input('Buffer after (minutes)','buffer_after',service.buffer_after if service else 0,'number',true,min=0,max=180) }}
+{{ input('Display order','position',service.position if service else 0,'number',true,min=0,max=9999) }}
+{{ input('Location or meeting information','location',service.location if service else '',hint='Shown to customers after booking.') }}
+<label class="field"><span>Service image</span><input name="image" type="file" accept="image/jpeg,image/png,image/webp"></label></div>
+{{ area('Description','description',service.description if service else '') }}
+<fieldset><legend>Assigned team members</legend>{% for employee in staff %}<label class="check"><input type="checkbox" name="employees" value="{{ employee.id }}" {% if (service and employee in service.employees) or (not service and staff|length == 1) %}checked{% endif %}><span>{{ employee.name }}</span></label>{% else %}<p class="muted">Add an active team member to accept bookings.</p>{% endfor %}</fieldset>
+{{ check('Visible for online booking','online',not service or service.online) }}
+{% endmacro %}
+{% macro hours(schedule) %}
+<p class="muted">Use 24-hour intervals like 09:00-13:00, 14:00-17:00. Leave closed days blank.</p><div class="hours-grid">
+{% for day in ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}{{ input(day,'day_' ~ loop.index0,schedule[loop.index0] if schedule else '',placeholder='Closed') }}{% endfor %}</div>
+{% endmacro %}
+{% macro policy(rules) %}
+<div class="form-grid">
+{{ input('Minimum notice (minutes)','notice_minutes',rules.notice_minutes,'number',true,min=0,max=10080) }}
+{{ input('Max advance booking (days)','horizon_days',rules.horizon_days,'number',true,min=1,max=365) }}
+{{ input('Booking interval (minutes)','interval_minutes',rules.interval_minutes,'number',true,min=5,max=120) }}
+{{ input('Online change deadline (minutes)','cancellation_minutes',rules.cancellation_minutes,'number',true,min=0,max=43200) }}
+{{ input('Reminders (hours before)','reminder_hours',rules.reminder_hours,required=true,hint='Separate hours with commas, such as 24,1.') }}
+</div>{{ check('Require owner confirmation','require_confirmation',rules.require_confirmation) }}
+{{ area('Public cancellation policy','policy',rules.policy) }}
+{% endmacro %}
+{% macro date_ranges() %}
+<form class="actions range-filter" method="get">
+<label class="field"><span>Period</span><select name="range" data-range-select>{% for value,label in [('today','Today'),('7','Last 7 days'),('30','Last 30 days'),('month','This month'),('year','This year'),('custom','Custom range')] %}<option value="{{ value }}" {% if request.args.get('range','30') == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<div class="actions" data-range-dates>{{ input('From','from',request.args.get('from',''),'date') }}{{ input('To','to',request.args.get('to',''),'date') }}</div><button class="button secondary small">Apply</button>
+</form>
+{% endmacro %}

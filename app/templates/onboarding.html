@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf, price %}
+{% import "forms.html" as fields %}
+{% block title %}Business setup · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="overline">Set up your workspace</p><h1>{{ steps[step] }}</h1><p>Step {{ step }} of 6</p></div></div>
+<ol class="onboarding-progress"><li class="done">Account</li>{% for index,label in steps.items() %}<li class="{{ 'done' if index < step else 'current' if index == step else '' }}">{% if business.id and index <= business.onboarding_step and index != step %}<a href="{{ url_for('workspace.onboarding',slug=business.slug,step=index) }}">{{ label }}</a>{% else %}<span {% if index == step %}aria-current="step"{% endif %}>{{ label }}</span>{% endif %}</li>{% endfor %}</ol>
+<form method="post" enctype="multipart/form-data" class="card card-pad form-stack measure" data-dirty>{{ csrf() }}
+{% if step == 2 %}{{ fields.profile(business,categories) }}
+{% elif step == 3 %}{{ fields.appearance(business) }}
+{% elif step == 4 %}{% if services %}<div class="well"><h2>Added services</h2><ul>{% for service in services %}<li>{{ service.name }} · {{ service.duration }} min</li>{% endfor %}</ul><button class="button secondary" name="action" value="continue" formnovalidate>Continue to availability</button></div>{% endif %}{{ fields.service_fields(none,staff,service_categories,price_scale) }}
+{% elif step == 5 %}<h2>Opening hours</h2><p>These hours also initialize the work schedule of your existing team. Fine-tune individual schedules after launch.</p>{{ fields.hours(schedule) }}<h2>Booking rules</h2>{{ fields.policy(rules) }}
+{% else %}
+<div class="profile-cover preview-cover" {% if business.cover %}style="background-image:url('{{ url_for('workspace.preview_cover',slug=business.slug) }}')"{% endif %}></div><h2>{{ business.name }}</h2><p>{{ business.address or 'Online appointments' }}</p><p>{{ business.description }}</p>
+<h3>Services on your booking page</h3>{% for service in services if service.active and service.online %}<div class="row"><span>{{ service.name }} · {{ service.duration }} min</span><strong>{{ price(service.price,business.currency) }}</strong></div>{% endfor %}
+{% endif %}
+<div class="actions">{% if business.id and step > 2 %}<a class="button secondary" href="{{ url_for('workspace.onboarding',slug=business.slug,step=step-1) }}">Back</a>{% endif %}{% if step == 4 %}<button class="button primary" name="action" value="add">Save service</button>{% else %}<button class="button primary">{{ 'Publish booking page' if step == 6 else 'Save and continue' }}</button>{% endif %}</div></form>
+{% endblock %}

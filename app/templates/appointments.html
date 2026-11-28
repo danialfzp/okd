@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "components.html" import appointment_table, input, pages %}
+{% block title %}Appointments · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Appointments</h1><p>{{ 'Manage all appointments for your business.' if member.role == 'owner' else 'View and update your assigned appointments.' }}</p></div>{% if member.role == 'owner' %}<a class="button primary" href="{{ url_for('workspace.manual',slug=business.slug) }}">{{ icon('plus') }} New appointment</a>{% endif %}</div>
+<div class="card"><form class="card-pad actions" method="get" data-auto-search>{{ input('Search','q',request.args.get('q',''),placeholder='Customer or service') }}<label class="field"><span>Status</span><select name="status"><option value="">All statuses</option>{% for s in statuses %}<option value="{{ s }}" {% if request.args.get('status') == s %}selected{% endif %}>{{ s|status_label }}</option>{% endfor %}</select></label><button class="button secondary">Filter</button></form>
+{{ appointment_table(page.items,business.slug) }}{{ pages(page.page,page.has_next) }}</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf,area,empty,pages %}
+{% block title %}Reviews · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Reviews</h1><p>Read customer feedback and publish a response.</p></div></div>
+{% for review in page.items %}<section class="card card-pad section-card measure"><h2>{{ review.user.name if review.user else 'Customer' }}</h2><p class="rating">★ {{ review.rating }} / 5{% if review.hidden %} · Hidden by moderation{% endif %}</p><p class="preserve">{{ review.body }}</p><form method="post" class="form-stack">{{ csrf() }}<input type="hidden" name="review" value="{{ review.id }}">{{ area('Public response','response',review.response) }}<div class="actions"><button class="button primary">Save response</button>{% if not review.reported %}<button class="button secondary" name="action" value="report">Report review</button>{% else %}<span>Reported for moderation</span>{% endif %}</div></form></section>{% else %}{{ empty('No reviews yet','Customers can leave a review after a completed appointment.') }}{% endfor %}{{ pages(page.page,page.has_next) }}
+{% endblock %}

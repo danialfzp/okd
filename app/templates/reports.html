@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "components.html" import input %}
+{% block title %}Reports · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Reports</h1><p>Download business records for your analysis.</p></div></div>
+<div class="split"><section class="card card-pad"><h2>Appointment report</h2><p class="muted">Includes estimated service prices, appointment status, staff and customer names.</p><form action="{{ url_for('workspace.report_export',slug=business.slug) }}" class="form-stack"><label class="field"><span>Period</span><select name="range" data-range-select><option value="30">Last 30 days</option><option value="7">Last 7 days</option><option value="today">Today</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom dates</option></select></label><div class="form-grid" data-range-dates>{{ input('From','from',type='date') }}{{ input('To','to',type='date') }}</div><div><button class="button primary">{{ icon('download') }} Download CSV</button></div></form></section>
+<section class="card card-pad"><h2>Customer directory</h2><p class="muted">Export the active customer directory.</p><a class="button secondary" href="{{ url_for('workspace.customers_export',slug=business.slug) }}">{{ icon('download') }} Download customers</a></section></div>
+{% endblock %}

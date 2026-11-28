@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf,empty,pages %}
+{% block title %}Notifications · Morrow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a href="{{ url_for('account.home') }}">← My account</a><h1>Notifications</h1><p>Booking updates, reminders and team invitations.</p></div><form method="post">{{ csrf() }}<button class="button secondary" name="action" value="all">Mark all as read</button></form></div>
+<div class="card card-pad">{% for item in page.items %}<article class="list-row"><div><strong>{{ item.body }}</strong><p class="muted">{{ item.created_at|local_time('UTC') }} UTC · {{ 'Read' if item.read else 'Unread' }}</p></div>{% if not item.read %}<form method="post">{{ csrf() }}<input type="hidden" name="id" value="{{ item.id }}"><button class="button secondary small">Mark as read</button></form>{% endif %}</article>{% else %}{{ empty('No notifications') }}{% endfor %}{{ pages(page.page,page.has_next) }}</div>
+{% endblock %}
