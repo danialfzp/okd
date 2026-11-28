@@ -5,7 +5,7 @@
 <section class="hero"><div class="wrap hero-grid">
 <div class="hero-copy">
 <p class="hero-label">{{ icon('sparkles') }} Booking for independent businesses</p>
-<h1>Make time for<br>good things<span>.</span></h1>
+<h1>Make time for<br>great things<span>.</span></h1>
 <p class="lede">Find the right service and book it in minutes. Run your business from a calendar that keeps everyone in sync.</p>
 <form class="hero-search" action="{{ url_for('public.discover') }}"><label class="sr" for="hero-search">Search for a service or business</label>{{ icon('search') }}<input id="hero-search" name="q" placeholder="Try ‘facial’ or ‘personal training’"><button class="button primary">Search {{ icon('arrow-right') }}</button></form>
 <div class="hero-links"><a href="{{ (url_for('workspace.create') if current_user.is_authenticated else url_for('auth.register',intent='owner')) }}">Set up your business {{ icon('arrow-up-right') }}</a><a href="{{ url_for('public.discover') }}">Browse all services {{ icon('arrow-right') }}</a></div>
